@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from .config import ALL_ZONES
+
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 TABLES = {
@@ -160,7 +162,7 @@ def validate_orders(raw: pd.DataFrame, data: Dataset, zone: str) -> ValidatedOrd
     from .dates import roll_weekend
 
     zone_of = dict(zip(data.shipping_zones["state"], data.shipping_zones["zone"]))
-    if zone not in set(zone_of.values()):
+    if zone != ALL_ZONES and zone not in set(zone_of.values()):
         raise ValueError(f"Unknown shipping zone: {zone}")
     known = data.customers.set_index("location")
     duplicated = set(raw.loc[raw["order_id"].duplicated(keep=False), "order_id"].dropna())
@@ -196,7 +198,7 @@ def validate_orders(raw: pd.DataFrame, data: Dataset, zone: str) -> ValidatedOrd
         order_zone = zone_of.get(state) if state else None
         if state and order_zone is None:
             problems.append(f"state {state} is not in any shipping zone")
-        if order_zone and order_zone != zone:
+        if order_zone and zone not in (order_zone, ALL_ZONES):
             others.append({"order_id": oid, "zone": order_zone,
                            "note": "; ".join(problems)})
             continue

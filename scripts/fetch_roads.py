@@ -72,18 +72,22 @@ def sample_zips(data) -> dict[str, list[str]]:
 
 
 def samples(data) -> None:
-    book = RoadBook(data.zips, service(), folder=Path("-"))  # start fresh
-    pairs = {}
-    for name, group in sample_zips(data).items():
-        points = [ORIGIN, *group]
-        book.ensure_miles(points, points)
-        print(name, len(group), "ZIPs", book.error or "ok")
-        pairs.update({(a, b): book.miles(a, b) for a in points for b in group if a != b})
+    """Every pair of sample ZIPs, across zones too, for comparing zone plans with a joint plan."""
+    book = RoadBook(data.zips, service())
+    group = sorted(z for zs in sample_zips(data).values() for z in zs)
+    points = [ORIGIN, *group]
+    for i in range(0, len(points), 8):  # 8 x 420 pairs fits one request
+        started = time.time()
+        book.ensure_miles(points[i:i + 8], group)
+        if book.error:
+            sys.exit(f"Stopped at {i} of {len(points)}: {book.error}")
+        time.sleep(max(0, 1.6 - (time.time() - started)))  # at most 40 requests a minute
+    pairs = {(a, b): book.miles(a, b) for a in points for b in group if a != b}
     with open(DATA / "road_miles.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(("from_zip", "to_zip", "miles"))
         w.writerows((a, b, "" if v is None else v) for (a, b), v in sorted(pairs.items()))
-    print(len(pairs), "pairs")
+    print(len(pairs), "pairs,", sum(v is None for v in pairs.values()), "without a route")
 
 
 def shapes(data) -> None:

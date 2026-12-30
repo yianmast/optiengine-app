@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import streamlit as st
 
 from optiengine.report import fuel_chart, savings_chart, sensitivity_report
-from optiengine.sensitivity import Case, combine, fuel_curve, rank_changes, standard_changes
-from ui.common import get_store
+from optiengine.sensitivity import (Case, combine, compare_zones, fuel_curve, rank_changes,
+                                    standard_changes)
+from ui.common import get_roads, get_store
 from ui.results import label
 
 store = get_store()
@@ -122,6 +125,36 @@ if curve is not None:
             st.dataframe(part.rename(columns=lambda c: c if c.isupper() or "(" in c else label(c)),
                          width="stretch", hide_index=True,
                          column_config={"Change": PERCENT, "Total cost": MONEY})
+
+# ---------- zone schedule ----------
+st.subheader("What the zone schedule costs")
+st.write("The warehouse ships one zone per day, because the zones were sized to what it can produce and pick. "
+         "This compares that schedule with one plan for every zone at once. It is a what-if only.")
+if st.button("Compare with all zones together"):
+    bar = st.progress(0.0)
+    state["zones"] = compare_zones(replace(case, roads=get_roads(store)),
+                                   lambda done, name: bar.progress(done, name))
+    bar.empty()
+zoned = state.get("zones")
+if zoned is not None:
+    busiest = int(zoned.zones["pallets"].max())
+    c = st.columns(4)
+    c[0].metric("Zone by zone", f"${zoned.separate_cost:,.0f}")
+    c[1].metric("All zones together", f"${zoned.joint_cost:,.0f}")
+    c[2].metric("Largest zone", f"{busiest:,} pallets")
+    c[3].metric("All at once", f"{zoned.joint_pallets:,} pallets")
+    if not zoned.comparable:
+        st.warning("The two ways do not ship exactly the same orders, so their costs are not comparable.")
+    elif zoned.gap > 0:
+        st.markdown(f"The zone schedule costs **\\${zoned.gap:,.0f} more ({zoned.gap / zoned.separate_cost:.1%})** "
+                    f"in transportation. In return, the warehouse handles {busiest:,} pallets at its busiest "
+                    f"instead of {zoned.joint_pallets:,} at once.")
+    else:
+        st.markdown("Planning every zone together would not cut transportation cost this week.")
+    grid(zoned.zones, cost=MONEY)
+    if len(zoned.shared):
+        st.caption("Trucks that would carry freight for more than one zone:")
+        grid(zoned.shared)
 
 if ranked is not None or curve is not None:
     st.download_button("Download results (Excel)", sensitivity_report(ranked, curve),

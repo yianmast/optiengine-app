@@ -75,6 +75,11 @@ shorter legal ones, which makes a fourth stop practical to test.
 The baseline ships each order alone at its cheapest allowed option, under the same rules and dates. Savings
 come from combining freight, not from comparing against a weak plan.
 """,
+    "Zones follow the warehouse": """
+The warehouse ships one zone per day, and the zones were sized to its production and picking capacity. Planning
+one zone at a time is part of the problem, not a shortcut. The What could save more page measures what that
+schedule costs in transportation by also solving every zone together.
+""",
     "Sensitivity means solving again": """
 Shadow prices from a relaxed model can mislead when trucks are bought whole. Each what-if is a complete new
 optimization, so the numbers include every shipment that would change.
@@ -100,6 +105,6 @@ st.markdown("""
 - All customers, orders and rates are synthetic.
 - Miles run between ZIP centers, not street addresses.
 - Holidays, driver hours, dock appointments and extra delivery charges are not modeled.
-- Each zone is planned on its own.
+- Zone sizes are taken as given. Warehouse labor and picking capacity are not modeled.
 """)
 st.caption("Built with Python, pandas, Pyomo, HiGHS, Streamlit, Plotly, Folium and Supabase.")

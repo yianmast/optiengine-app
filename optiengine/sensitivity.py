@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .candidates import Override
-from .config import RunInputs, Settings
+from .config import ALL_ZONES, RunInputs, Settings
 from .data import Dataset
 from .engine import PlanResult, run_plan
 from .report import dataset_from_snapshot
@@ -248,3 +248,48 @@ def fuel_curve(case: Case, steps=(-0.5, -0.25, 0, 0.25, 0.5, 0.75, 1.0),
                          **{s: int(mix.get(s, 0)) for s in ("LTL", "PTL", "FTL", "MULTISTOP", "POOL")}})
     progress(1.0, "Done")
     return pd.DataFrame(rows)
+
+
+# ---------- zone schedule ----------
+
+@dataclass
+class ZoneComparison:
+    zones: pd.DataFrame       # zone, orders, pallets, cost
+    separate_cost: float
+    joint_cost: float
+    joint_pallets: int
+    shared: pd.DataFrame      # trucks that carry orders from more than one zone
+    comparable: bool          # both ways ship exactly the same orders
+
+    @property
+    def gap(self) -> float:
+        return round(self.separate_cost - self.joint_cost, 2)
+
+
+def compare_zones(case: Case, progress=lambda done, name: None) -> ZoneComparison:
+    """Plan each zone on its own, then every zone at once with the same rules and rates.
+
+    The warehouse ships one zone a day because of production and picking capacity. The gap is what
+    that schedule costs in transportation; it does not price the capacity a joint plan would need."""
+    zone_of = dict(zip(case.data.shipping_zones["state"], case.data.shipping_zones["zone"]))
+    names = sorted(set(zone_of.values()))
+    rows, shipped = [], set()
+    for i, zone in enumerate(names):
+        progress(i / (len(names) + 1), zone)
+        r = replace(case, inputs=replace(case.inputs, zone=zone)).solve()
+        shipped |= set(r.assignments["order_id"])
+        rows.append([zone, len(r.assignments), int(r.assignments["pallets"].sum()), r.summary["total_cost"]])
+    progress(len(names) / (len(names) + 1), "All zones together")
+    joint = replace(case, inputs=replace(case.inputs, zone=ALL_ZONES)).solve()
+    progress(1.0, "Done")
+    a = joint.assignments.assign(zone=joint.assignments["state"].map(zone_of))
+    a["truck"] = a["inbound_shipment_id"].fillna(a["shipment_id"])
+    groups = a.groupby("truck").agg(orders=("order_id", "count"), pallets=("pallets", "sum"),
+                                    zones=("zone", lambda z: ", ".join(sorted(set(z))))).reset_index()
+    groups = groups[groups["zones"].str.contains(",")]
+    kind = joint.shipments.set_index("shipment_id")["type"]
+    groups.insert(1, "type", groups["truck"].map(kind))
+    zones = pd.DataFrame(rows, columns=["zone", "orders", "pallets", "cost"])
+    return ZoneComparison(zones, round(float(zones["cost"].sum()), 2), joint.summary["total_cost"],
+                          int(a["pallets"].sum()), groups.reset_index(drop=True),
+                          shipped == set(a["order_id"]))

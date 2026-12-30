@@ -10,7 +10,7 @@ from optiengine.data import read_orders
 from optiengine.engine import run_plan
 from optiengine.report import sensitivity_report
 from optiengine.roads import RoadBook
-from optiengine.sensitivity import (Case, combine, fuel_curve, rank_changes, standard_changes)
+from optiengine.sensitivity import (Case, combine, compare_zones, fuel_curve, rank_changes, standard_changes)
 from conftest import ROOT
 
 INPUTS = RunInputs("Zone 1", 0.5, 25)
@@ -96,6 +96,15 @@ def test_plans_with_different_orders_are_not_compared(case, base):
     assert len(start.unassigned) >= 1
     row = rank_changes(blocked, start, by_name(blocked, "Drop the block")).iloc[0]
     assert pd.isna(row["savings"]) and "not comparable" in row["note"] and "could not ship before" in row["note"]
+
+
+def test_joint_plan_ships_the_same_orders_and_never_costs_more(case):
+    z = compare_zones(case)
+    assert z.comparable and z.gap >= 0 and len(z.zones) == 5
+    assert z.zones["orders"].sum() == len(case.raw) and z.zones["pallets"].sum() == z.joint_pallets
+    assert z.zones.set_index("zone").loc["Zone 1", "cost"] == case.solve().summary["total_cost"]
+    assert (z.shared["zones"].str.count(",") >= 1).all()
+    assert (z.shared["pallets"] <= 30).all()
 
 
 def test_fuel_curve(case, base):

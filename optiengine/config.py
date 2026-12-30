@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, fields
 LTL, PTL, FTL, MULTISTOP, POOL = "LTL", "PTL", "FTL", "MULTISTOP", "POOL"
 SERVICES = [LTL, PTL, FTL, MULTISTOP, POOL]
 ANY = "*"
+ALL_ZONES = "All zones"  # only for comparing with zone plans, never offered for real planning
 
 
 @dataclass(frozen=True)
