@@ -19,7 +19,8 @@ from .engine import PlanResult
 FRAMES = [f.name for f in fields(PlanResult) if f.name not in ("summary", "warnings")]
 FAMILY = {LTL: "Direct", PTL: "Direct", FTL: "Direct", MULTISTOP: "Multistop", POOL: "Pool"}
 COLOR = {"Direct": "#257de0", "Multistop": "#f47230", "Pool": "#00b894"}
-INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
+INK, MUTED, GRID = "#000000", "#666666", "#e7e7e7"
+BRAND, NEUTRAL, SECOND = "#14532d", "#a3a9a5", "#f47230"
 
 
 # ---------- saved runs ----------
@@ -100,7 +101,7 @@ def _workbook(sheets: dict[str, pd.DataFrame]) -> bytes:
                 for i, status in enumerate(df["status"], 2):
                     if status == "Chosen":
                         for c in ws[i]:
-                            c.fill = PatternFill("solid", fgColor="DDEBFB")
+                            c.fill = PatternFill("solid", fgColor="DCEFE3")
     return buffer.getvalue()
 
 
@@ -296,7 +297,7 @@ def savings_chart(helps: pd.DataFrame) -> go.Figure:
     df = helps.iloc[::-1]
     fig = go.Figure(go.Bar(
         x=df["savings"], y=df["change"], orientation="h", width=0.55,
-        marker=dict(color=COLOR["Direct"], cornerradius=4),
+        marker=dict(color=BRAND, cornerradius=4),
         text=[f"${v:,.0f}" for v in df["savings"]], textposition="outside", cliponaxis=False,
         textfont=dict(color=INK), customdata=df[["who", "savings_pct"]],
         hovertemplate="%{y}<br>Saves $%{x:,.2f} (%{customdata[1]:.1%})<br>%{customdata[0]}<extra></extra>"))
@@ -309,7 +310,7 @@ def savings_chart(helps: pd.DataFrame) -> go.Figure:
 def fuel_chart(curve: pd.DataFrame) -> go.Figure:
     """Plan cost as each fuel price moves; the lines are named at their ends."""
     fig = go.Figure()
-    for (name, unit), color in (((("TL fuel"), "/mile"), "#257de0"), (("LTL fuel", "%"), "#f47230")):
+    for (name, unit), color in ((("TL fuel", "/mile"), BRAND), (("LTL fuel", "%"), SECOND)):
         df = curve[curve["fuel"] == name]
         shown = [f"${v:,.2f}/mile" if unit == "/mile" else f"{v:,.1f}%" for v in df["value"]]
         fig.add_scatter(x=df["change"], y=df["total_cost"], mode="lines+markers+text", name=name,
@@ -328,7 +329,7 @@ def fuel_chart(curve: pd.DataFrame) -> go.Figure:
 def cost_chart(r: PlanResult) -> go.Figure:
     services = [s for s in FAMILY if s in set(r.comparison["service"])]
     fig = go.Figure()
-    for name, color in (("Baseline", "#f47230"), ("Optimized", "#257de0")):
+    for name, color in (("Baseline", NEUTRAL), ("Optimized", BRAND)):
         cost = r.comparison[r.comparison["plan"] == name].set_index("service")["cost"]
         values = [float(cost.get(s, 0)) for s in services]
         fig.add_bar(name=name, x=services, y=values, marker=dict(color=color, cornerradius=4),

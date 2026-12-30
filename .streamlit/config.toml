@@ -1,9 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#1b64be"
+primaryColor = "#14532d"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f6f8"
-textColor = "#191919"
+secondaryBackgroundColor = "#f3f6f4"
+textColor = "#000000"
+linkColor = "#14532d"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
+# Information boxes
+blueBackgroundColor = "#edf4ef"
+blueTextColor = "#14532d"
 
 [browser]
 gatherUsageStats = false

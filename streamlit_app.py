@@ -1,10 +1,19 @@
+from pathlib import Path
+
 import streamlit as st
 
 from ui.common import get_store
 
-st.set_page_config(page_title="OptiEngine", page_icon=":material/local_shipping:", layout="wide")
+ASSETS = Path(__file__).parent / "assets"
+st.set_page_config(page_title="OptiEngine", page_icon=str(ASSETS / "icon.svg"), layout="wide")
+st.logo(str(ASSETS / "logo.svg"), size="large")
+st.html("""<style>
+/* The page you are on, in the top bar */
+[data-testid="stTopNavLink"][aria-current="page"] { background-color: #14532d; }
+[data-testid="stTopNavLink"][aria-current="page"] * { color: #ffffff !important; }
+</style>""")
 
-plan = st.Page("ui/load_plan.py", title="Load plan", icon=":material/local_shipping:", default=True)
+plan = st.Page("ui/load_plan.py", title="Load plan", icon=":material/route:", default=True)
 constraints = st.Page("ui/constraints.py", title="Constraints", icon=":material/rule:")
 rates = st.Page("ui/rates.py", title="Rates and network", icon=":material/payments:")
 saved = st.Page("ui/saved_plans.py", title="Saved plans", icon=":material/history:")

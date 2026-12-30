@@ -15,7 +15,7 @@ st.write("Each change below is applied to your plan and the whole week is optimi
 runs = store.list_documents("runs")
 if not runs:
     st.info("Optimize a load plan first. Then come back here to see what would make it cheaper.")
-    st.page_link("ui/load_plan.py", label="Go to Load plan", icon=":material/local_shipping:")
+    st.page_link("ui/load_plan.py", label="Go to Load plan", icon=":material/route:")
     st.stop()
 
 MONEY = st.column_config.NumberColumn(format="dollar")
